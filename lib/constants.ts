@@ -1,5 +1,7 @@
 // The one account that owns the invoicing workspace
 export const ADMIN_EMAIL = "tlevander.py@gmail.com";
+// Tyler's Supabase user ID — used for local dev auth bypass
+export const ADMIN_USER_ID = "9133c4a3-2734-4390-b9b8-19ddd4eecb8e";
 
 // Fake domain used to satisfy Supabase's email requirement for team accounts.
 // Team members log in with just their username — the @thunderlake.team suffix

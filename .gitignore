@@ -47,3 +47,14 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+
+# local-only auth shortcuts -- NEVER commit (this repo is public).
+# The dev-login route reset the live admin password to a hardcoded value;
+# it was quarantined to Code/_quarantine on 2026-11-24.
+**/dev-login/
+
+# one-off debug output
+@AutomationLog.txt
+
+# hardcodes a live admin password -- never commit (repo is public)
+scripts/reset-password.mjs

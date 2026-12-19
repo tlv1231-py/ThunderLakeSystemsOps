@@ -48,6 +48,22 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith("/reports") ||
     pathname.startsWith("/settings");
 
+  // Local dev bypass — skip auth entirely when running on localhost.
+  //
+  // NODE_ENV is the load-bearing half of this check and must stay. It is fixed
+  // at build time on the server; `host` comes from the client and can be set to
+  // anything, so a host-only test would let a request carrying
+  // `Host: localhost` walk past every check below on a deployed build.
+  // The same pair of conditions guards app/(admin)/layout.tsx and
+  // app/(admin)/income/page.tsx — keep all three in step.
+  const host = request.headers.get("host") ?? "";
+  const isLocalDev =
+    process.env.NODE_ENV === "development" &&
+    (host.startsWith("localhost") || host.startsWith("127.0.0.1"));
+  if (isLocalDev) {
+    return supabaseResponse;
+  }
+
   // Unauthenticated users trying to access protected routes → login
   if (!user && (isAdminRoute || isStrategyRoute)) {
     const url = request.nextUrl.clone();

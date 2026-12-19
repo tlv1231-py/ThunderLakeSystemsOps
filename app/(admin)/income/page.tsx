@@ -1,17 +1,25 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { IncomeDashboard } from "@/components/income/IncomeDashboard";
+import { ADMIN_EMAIL, ADMIN_USER_ID } from "@/lib/constants";
 import type { IncomeSummary, Opportunity, Asset, WinRateBySource } from "@/lib/income/types";
 
 export const metadata = { title: "Bounty Engine" };
 
-// Always fetch fresh — agent updates DB directly without invalidating Next.js cache
-export const dynamic = "force-dynamic";
+// Revalidate every 60s — realtime Supabase subscription keeps the UI live.
+// force-dynamic burns Vercel Fluid CPU; ISR + realtime is equivalent UX at ~1% the cost.
+export const revalidate = 60;
 
 export default async function IncomePage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/auth/login");
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  const headersList = await headers();
+  const host = headersList.get("host") ?? "";
+  const isLocalDev = process.env.NODE_ENV === "development" &&
+    (host.startsWith("localhost") || host.startsWith("127.0.0.1"));
+  if (!authUser && !isLocalDev) redirect("/auth/login");
+  const user = authUser ?? { id: ADMIN_USER_ID, email: ADMIN_EMAIL };
 
   const db = supabase as any;
   const WEEKLY_TARGET = 600;
