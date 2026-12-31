@@ -51,7 +51,7 @@ export function WorkoutStartScreen({
     if (!activePlan) return;
     setLoading(true);
     try {
-      const { session } = await startWorkoutAction(
+      const { session, exercises } = await startWorkoutAction(
         userId,
         today,
         selectedDay,
@@ -61,7 +61,7 @@ export function WorkoutStartScreen({
         activePlan.estimatedDurationMinutes,
         activePlan.exercises
       );
-      onSessionStarted(session, activePlan);
+      onSessionStarted(session, { ...activePlan, exercises });
     } catch (e) {
       console.error("Failed to start workout", e);
     } finally {

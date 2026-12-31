@@ -50,6 +50,8 @@ export function WorkoutPlayer({
   const [savingSetId, setSavingSetId] = useState<string | null>(null);
 
   const restTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // What to do when the rest ends, whether it runs out or is skipped
+  const restDoneRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     return () => {
@@ -59,25 +61,23 @@ export function WorkoutPlayer({
 
   function startRestTimer(seconds: number, onDone: () => void) {
     setRestCountdown(seconds);
+    restDoneRef.current = onDone;
     if (restTimerRef.current) clearInterval(restTimerRef.current);
+    let remaining = seconds;
     restTimerRef.current = setInterval(() => {
-      setRestCountdown((prev) => {
-        if (prev === null || prev <= 1) {
-          clearInterval(restTimerRef.current!);
-          restTimerRef.current = null;
-          setRestCountdown(null);
-          onDone();
-          return null;
-        }
-        return prev - 1;
-      });
+      remaining -= 1;
+      if (remaining <= 0) finishRest();
+      else setRestCountdown(remaining);
     }, 1000);
   }
 
-  function skipRest() {
+  function finishRest() {
     if (restTimerRef.current) clearInterval(restTimerRef.current);
     restTimerRef.current = null;
     setRestCountdown(null);
+    const onDone = restDoneRef.current;
+    restDoneRef.current = null;
+    onDone?.();
   }
 
   function advanceToNext(p: WorkoutPlan, exIdx: number, setIdx: number) {
@@ -162,7 +162,8 @@ export function WorkoutPlayer({
 
     // Preserve completion state from current plan
     for (const ex of newPlan.exercises) {
-      const existing = localPlan.exercises.find((e) => e.slug === ex.slug);
+      // Match by position: travel mode swaps the exercise slug
+      const existing = localPlan.exercises.find((e) => e.order === ex.order);
       if (existing) {
         for (const set of ex.sets) {
           const existingSet = existing.sets.find((s) => s.setNumber === set.setNumber);
@@ -212,11 +213,13 @@ export function WorkoutPlayer({
 
       <div className="flex-1 mt-4">
         <ExerciseCard
+          // Remount per set so reps and weight start from that set's prescription
+          key={`${currentExIdx}-${currentSetIdx}`}
           exercise={currentEx}
           currentSetIdx={currentSetIdx}
           onSetComplete={handleSetComplete}
           restCountdown={restCountdown}
-          onSkipRest={skipRest}
+          onSkipRest={finishRest}
           isSaving={savingSetId !== null}
           nextExercise={localPlan.exercises[currentExIdx + 1]}
         />

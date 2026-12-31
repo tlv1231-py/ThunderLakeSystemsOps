@@ -14,7 +14,7 @@ export async function startWorkoutAction(
   travelMode: boolean,
   estimatedMinutes: number,
   exercises: WorkoutExercisePlan[]
-): Promise<{ session: DbWorkoutSession }> {
+): Promise<{ session: DbWorkoutSession; exercises: WorkoutExercisePlan[] }> {
   const supabase = await createClient();
   const db = supabase as any;
   const { data: { user } } = await supabase.auth.getUser();
@@ -58,18 +58,20 @@ export async function startWorkoutAction(
 
   if (setsErr) throw setsErr;
 
-  // Attach set IDs back to the exercises (mutate the plans in place)
-  for (const ex of exercises) {
-    for (const set of ex.sets) {
-      const dbSet = (sets ?? []).find(
-        (s: { exercise_slug: string; set_number: number; id: string }) =>
-          s.exercise_slug === set.exerciseSlug && s.set_number === set.setNumber
-      );
-      if (dbSet) set.setId = dbSet.id;
-    }
-  }
+  // The client only sees what is returned here: `exercises` is this server's copy
+  // of its argument, so the set IDs must be sent back or no set can be saved.
+  const withIds = exercises.map((ex) => ({
+    ...ex,
+    sets: ex.sets.map((set) => ({
+      ...set,
+      setId: (sets ?? []).find(
+        (s: { exercise_order: number; set_number: number; id: string }) =>
+          s.exercise_order === set.exerciseOrder && s.set_number === set.setNumber
+      )?.id,
+    })),
+  }));
 
-  return { session };
+  return { session, exercises: withIds };
 }
 
 export async function completeSetAction(

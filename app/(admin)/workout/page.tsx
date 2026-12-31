@@ -22,7 +22,7 @@ export default async function WorkoutPage() {
       for (const ex of plan.exercises) {
         for (const set of ex.sets) {
           const dbSet = existing.sets.find(
-            (s) => s.exercise_slug === set.exerciseSlug && s.set_number === set.setNumber
+            (s) => s.exercise_order === set.exerciseOrder && s.set_number === set.setNumber
           );
           if (dbSet) {
             set.setId = dbSet.id;
