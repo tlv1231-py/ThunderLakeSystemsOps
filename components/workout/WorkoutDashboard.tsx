@@ -37,8 +37,9 @@ export function WorkoutDashboard({
     setIsDone(false);
   }, []);
 
-  const handleWorkoutComplete = useCallback((completedSession: DbWorkoutSession) => {
+  const handleWorkoutComplete = useCallback((completedSession: DbWorkoutSession, finalPlan: WorkoutPlan) => {
     setSession(completedSession);
+    setPlan(finalPlan);
     setIsDone(true);
   }, []);
 

@@ -17,7 +17,7 @@ import { ExerciseCard } from "./ExerciseCard";
 interface WorkoutPlayerProps {
   session: DbWorkoutSession;
   plan: WorkoutPlan;
-  onComplete: (session: DbWorkoutSession) => void;
+  onComplete: (session: DbWorkoutSession, finalPlan: WorkoutPlan) => void;
   onTravelToggle: (newPlan: WorkoutPlan) => void;
   progressionMap: Record<string, ProgressionRow>;
 }
@@ -91,7 +91,7 @@ export function WorkoutPlayer({
       setCurrentSetIdx(0);
     } else {
       // Workout complete
-      handleComplete();
+      handleComplete(p);
     }
   }
 
@@ -143,10 +143,11 @@ export function WorkoutPlayer({
     }
   }
 
-  async function handleComplete() {
+  async function handleComplete(finalPlan: WorkoutPlan) {
     try {
       await completeSessionAction(session.id);
-      onComplete({ ...session, status: "completed", completed_at: new Date().toISOString() });
+      // The summary needs the plan with its completed sets, not the starting one
+      onComplete({ ...session, status: "completed", completed_at: new Date().toISOString() }, finalPlan);
     } catch (e) {
       console.error("Failed to complete session", e);
     }
