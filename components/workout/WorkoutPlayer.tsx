@@ -13,6 +13,7 @@ import {
 } from "@/app/(admin)/workout/actions";
 import { WorkoutHeader } from "./WorkoutHeader";
 import { ExerciseCard } from "./ExerciseCard";
+import { useFocusMode, useWakeLock } from "./screen";
 
 interface WorkoutPlayerProps {
   session: DbWorkoutSession;
@@ -49,6 +50,9 @@ export function WorkoutPlayer({
   const [restCountdown, setRestCountdown] = useState<number | null>(null);
   const [savingSetId, setSavingSetId] = useState<string | null>(null);
 
+  useWakeLock();
+  const { focusMode, toggleFocusMode } = useFocusMode();
+
   const restTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   // What to do when the rest ends, whether it runs out or is skipped
   const restDoneRef = useRef<(() => void) | null>(null);
@@ -63,12 +67,13 @@ export function WorkoutPlayer({
     setRestCountdown(seconds);
     restDoneRef.current = onDone;
     if (restTimerRef.current) clearInterval(restTimerRef.current);
-    let remaining = seconds;
+    // Count against the clock: phones slow or pause intervals in the background
+    const endsAt = Date.now() + seconds * 1000;
     restTimerRef.current = setInterval(() => {
-      remaining -= 1;
+      const remaining = Math.ceil((endsAt - Date.now()) / 1000);
       if (remaining <= 0) finishRest();
       else setRestCountdown(remaining);
-    }, 1000);
+    }, 250);
   }
 
   function finishRest() {
@@ -199,8 +204,16 @@ export function WorkoutPlayer({
   if (!currentEx || !currentSet) return null;
 
   return (
-    <div className="flex flex-col h-full max-w-3xl">
+    <div
+      className={
+        focusMode
+          ? "fixed inset-0 z-50 overflow-y-auto bg-zinc-950 p-3"
+          : "flex flex-col h-full max-w-3xl"
+      }
+    >
       <WorkoutHeader
+        focusMode={focusMode}
+        onFocusToggle={toggleFocusMode}
         focus={localPlan.focus}
         currentExercise={currentExIdx + 1}
         totalExercises={localPlan.exercises.length}
@@ -216,6 +229,8 @@ export function WorkoutPlayer({
         <ExerciseCard
           // Remount per set so reps and weight start from that set's prescription
           key={`${currentExIdx}-${currentSetIdx}`}
+          previousReps={currentEx.sets[currentSetIdx - 1]?.actualReps ?? null}
+          previousWeight={currentEx.sets[currentSetIdx - 1]?.actualWeightLb ?? null}
           exercise={currentEx}
           currentSetIdx={currentSetIdx}
           onSetComplete={handleSetComplete}

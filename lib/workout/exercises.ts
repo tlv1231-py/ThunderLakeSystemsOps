@@ -18,6 +18,8 @@ export interface ExerciseDef {
   isTimed?: boolean;
   isAmrap?: boolean;
   isUnilateral?: boolean;
+  /** Single-joint (or core) work, which gets the shorter rest */
+  isIsolation?: boolean;
 }
 
 export const EXERCISES: Record<string, ExerciseDef> = {
@@ -68,6 +70,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "lateral-raise": {
     slug: "lateral-raise",
+    isIsolation: true,
     name: "Lateral Raise",
     primaryMuscles: ["shoulders"],
     secondaryMuscles: [],
@@ -83,6 +86,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "skull-crushers-db": {
     slug: "skull-crushers-db",
+    isIsolation: true,
     name: "Skull Crushers (DB)",
     primaryMuscles: ["triceps"],
     secondaryMuscles: [],
@@ -98,6 +102,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "band-tricep-pushdown": {
     slug: "band-tricep-pushdown",
+    isIsolation: true,
     name: "Band Tricep Pushdown",
     primaryMuscles: ["triceps"],
     secondaryMuscles: [],
@@ -158,6 +163,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "band-face-pull": {
     slug: "band-face-pull",
+    isIsolation: true,
     name: "Band Face Pull",
     primaryMuscles: ["shoulders"],
     secondaryMuscles: ["back"],
@@ -172,6 +178,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "db-curl": {
     slug: "db-curl",
+    isIsolation: true,
     name: "Dumbbell Curl",
     primaryMuscles: ["biceps"],
     secondaryMuscles: [],
@@ -187,6 +194,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "hammer-curl": {
     slug: "hammer-curl",
+    isIsolation: true,
     name: "Hammer Curl",
     primaryMuscles: ["biceps"],
     secondaryMuscles: ["back"],
@@ -248,6 +256,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "band-leg-curl": {
     slug: "band-leg-curl",
+    isIsolation: true,
     name: "Band Leg Curl",
     primaryMuscles: ["hamstrings"],
     secondaryMuscles: ["glutes"],
@@ -262,6 +271,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "calf-raise-db": {
     slug: "calf-raise-db",
+    isIsolation: true,
     name: "Calf Raise (DB)",
     primaryMuscles: ["calves"],
     secondaryMuscles: [],
@@ -291,6 +301,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "plank": {
     slug: "plank",
+    isIsolation: true,
     name: "Plank",
     primaryMuscles: ["core"],
     secondaryMuscles: ["shoulders"],
@@ -306,6 +317,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "weighted-situp": {
     slug: "weighted-situp",
+    isIsolation: true,
     name: "Weighted Sit-Up",
     primaryMuscles: ["core"],
     secondaryMuscles: [],
@@ -336,6 +348,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "band-tricep-extension": {
     slug: "band-tricep-extension",
+    isIsolation: true,
     name: "Band Overhead Tricep Extension",
     primaryMuscles: ["triceps"],
     secondaryMuscles: [],
@@ -439,6 +452,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "band-lateral-raise": {
     slug: "band-lateral-raise",
+    isIsolation: true,
     name: "Band Lateral Raise",
     primaryMuscles: ["shoulders"],
     secondaryMuscles: [],
@@ -467,6 +481,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "band-curl": {
     slug: "band-curl",
+    isIsolation: true,
     name: "Band Curl",
     primaryMuscles: ["biceps"],
     secondaryMuscles: [],
@@ -524,6 +539,7 @@ export const EXERCISES: Record<string, ExerciseDef> = {
   },
   "bodyweight-situp": {
     slug: "bodyweight-situp",
+    isIsolation: true,
     name: "Bodyweight Sit-Up",
     primaryMuscles: ["core"],
     secondaryMuscles: [],

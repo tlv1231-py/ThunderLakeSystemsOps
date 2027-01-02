@@ -36,7 +36,7 @@
         { "slug": "db-row-1arm",       "sets": 4, "reps_min": 8,  "reps_max": 12,       "starting_weight_lb": 50,  "notes": "Pause at top — squeeze lat" },
         { "slug": "band-lat-pulldown", "sets": 3, "reps_min": 20, "reps_max": 20,       "starting_band_lb": 50,    "notes": "Full stretch at top" },
         { "slug": "band-face-pull",    "sets": 3, "reps_min": 15, "reps_max": 20,       "starting_band_lb": 50,    "notes": "Rear delts — elbows high" },
-        { "slug": "db-curl",           "sets": 3, "reps_min": 8,  "reps_max": 12,       "starting_weight_lb": 27.5,"notes": "Slow negative — full extension" },
+        { "slug": "db-curl",           "sets": 3, "reps_min": 8,  "reps_max": 12,       "starting_weight_lb": 25,  "notes": "Slow negative — full extension" },
         { "slug": "hammer-curl",       "sets": 3, "reps_min": 10, "reps_max": 12,       "starting_weight_lb": 30,  "notes": "Neutral grip throughout" }
       ]
     },
@@ -53,7 +53,7 @@
       "exercises": [
         { "slug": "interval-run",   "sets": 1, "reps_min": 8,  "reps_max": 8,  "is_cardio": true, "notes": "30s sprint / 90s walk × 8 rounds" },
         { "slug": "plank",          "sets": 3, "reps_min": 60, "reps_max": 60, "is_timed": true,  "notes": "Brace core — neutral spine" },
-        { "slug": "weighted-situp", "sets": 3, "reps_min": 12, "reps_max": 15, "starting_weight_lb": 27.5, "notes": "Controlled — no hip flexor pull" }
+        { "slug": "weighted-situp", "sets": 3, "reps_min": 12, "reps_max": 15, "starting_weight_lb": 25, "notes": "Controlled — no hip flexor pull" }
       ]
     },
     "upper_hypertrophy": {
@@ -98,9 +98,8 @@
     "db_weight_increments": [5, 7.5, 10, 12.5, 15, 17.5, 20, 22.5, 25, 30, 35, 40, 45, 50],
     "band_increments": [10, 20, 30, 40, 50],
     "rest_periods_seconds": {
-      "compound_heavy": 180,
-      "compound_volume": 120,
-      "isolation": 90,
+      "compound": 90,
+      "isolation": 60,
       "cardio": 0
     }
   },

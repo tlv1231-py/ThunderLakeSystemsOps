@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plane, Clock } from "lucide-react";
+import { Plane, Maximize2, Minimize2 } from "lucide-react";
 
 interface WorkoutHeaderProps {
   focus: string;
@@ -13,6 +13,8 @@ interface WorkoutHeaderProps {
   travelMode: boolean;
   onTravelToggle: () => void;
   sessionStartedAt: string;
+  focusMode: boolean;
+  onFocusToggle: () => void;
 }
 
 export function WorkoutHeader({
@@ -25,6 +27,8 @@ export function WorkoutHeader({
   travelMode,
   onTravelToggle,
   sessionStartedAt,
+  focusMode,
+  onFocusToggle,
 }: WorkoutHeaderProps) {
   const [elapsed, setElapsed] = useState(0);
 
@@ -45,7 +49,7 @@ export function WorkoutHeader({
 
   return (
     <div className="bg-zinc-900 rounded-xl border border-zinc-800 p-4 space-y-3">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <p className="text-xs text-zinc-500 uppercase tracking-wider">{focus}</p>
           <p className="text-sm text-zinc-300 mt-0.5">
@@ -82,6 +86,14 @@ export function WorkoutHeader({
           >
             <Plane className="w-3.5 h-3.5" />
             {travelMode ? "Travel" : "Travel"}
+          </button>
+
+          <button
+            onClick={onFocusToggle}
+            className="p-2 rounded-lg border bg-zinc-800 border-zinc-700 text-zinc-300"
+            aria-label={focusMode ? "Exit fullscreen" : "Fullscreen"}
+          >
+            {focusMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
         </div>
       </div>

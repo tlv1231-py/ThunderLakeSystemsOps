@@ -4,7 +4,8 @@
  * Sources:
  * - Progressive overload: Schoenfeld (2010), "The Mechanisms of Muscle Hypertrophy"
  * - Double progression: widely used hypertrophy model (increase reps to top of range, then increase weight)
- * - Rest periods: Schoenfeld et al. (2016), "Longer Interset Rest Periods Enhance Muscle Strength and Hypertrophy"
+ * - Rest periods: Singer et al. (2024), "Give it a rest" meta-analysis: small hypertrophy benefit
+ *   to resting over 60s, no appreciable difference beyond 90s
  * - Rep ranges: American College of Sports Medicine position stand on resistance training
  */
 
@@ -116,13 +117,9 @@ function nextBandWeight(current: number): number {
 }
 
 function getRestPeriod(exerciseDef: ExerciseDef, stratEx: StrategyExercise): number {
-  if (stratEx.is_cardio) return 0;
-  if (stratEx.is_timed) return strategy.progression.rest_periods_seconds.isolation;
-  const reps = stratEx.reps_max ?? 15;
-  if (exerciseDef.primaryMuscles.includes("cardio")) return 0;
-  if (reps <= 10) return strategy.progression.rest_periods_seconds.compound_heavy;
-  if (reps <= 15) return strategy.progression.rest_periods_seconds.compound_volume;
-  return strategy.progression.rest_periods_seconds.isolation;
+  if (stratEx.is_cardio || exerciseDef.primaryMuscles.includes("cardio")) return 0;
+  const rest = strategy.progression.rest_periods_seconds;
+  return exerciseDef.isIsolation ? rest.isolation : rest.compound;
 }
 
 export function resolveWeight(
