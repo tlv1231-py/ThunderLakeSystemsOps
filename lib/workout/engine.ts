@@ -15,6 +15,8 @@ import type { ExerciseDef } from "./exercises";
 
 export interface StrategyExercise {
   slug: string;
+  /** Exercises sharing a group are alternated set by set */
+  group?: string;
   sets: number;
   reps_min?: number;
   reps_max?: number;
@@ -69,6 +71,7 @@ export interface WorkoutExercisePlan {
   techniqueCues: string[];
   demoGifUrl?: string;
   restPeriodSeconds: number;
+  group: string;
   notes: string;
   sets: WorkoutSetPlan[];
 }
@@ -195,6 +198,7 @@ export function buildWorkoutPlan(
       techniqueCues: ex.techniqueCues,
       demoGifUrl: ex.demoGifUrl,
       restPeriodSeconds: restSecs,
+      group: stratEx.group ?? `solo-${order}`,
       notes: stratEx.notes ?? "",
       sets,
     } as WorkoutExercisePlan;
@@ -215,27 +219,66 @@ const SECONDS_PER_REP = 5;
 // Transition time between exercises (setup, equipment change)
 const TRANSITION_SECONDS = 30;
 
-export function estimateWorkoutDuration(exercises: WorkoutExercisePlan[]): number {
-  let totalSeconds = 0;
-  for (const ex of exercises) {
-    for (const set of ex.sets) {
-      if (ex.isCardio) {
-        const mins = set.prescribedRepsMin ?? 20;
-        totalSeconds += mins * 60;
-      } else if (ex.isTimed) {
-        totalSeconds += (set.prescribedRepsMin ?? 60);
-      } else {
-        const reps = set.isAmrap ? 8 : (set.prescribedRepsMax ?? set.prescribedRepsMin ?? 10);
-        totalSeconds += reps * SECONDS_PER_REP;
-      }
-      // Add rest between sets (last set gets no rest — we'll rest before next exercise)
-      if (set.setNumber < ex.sets.length) {
-        totalSeconds += ex.restPeriodSeconds;
-      }
+export interface WorkoutStep {
+  exIdx: number;
+  setIdx: number;
+}
+
+/** The order sets are performed in: grouped exercises take turns */
+export function buildSequence(exercises: WorkoutExercisePlan[]): WorkoutStep[] {
+  const steps: WorkoutStep[] = [];
+  let first = 0;
+  while (first < exercises.length) {
+    let end = first + 1;
+    while (end < exercises.length && exercises[end].group === exercises[first].group) end++;
+    const members = exercises.slice(first, end);
+    const rounds = Math.max(...members.map((ex) => ex.sets.length));
+    for (let setIdx = 0; setIdx < rounds; setIdx++) {
+      members.forEach((ex, i) => {
+        if (setIdx < ex.sets.length) steps.push({ exIdx: first + i, setIdx });
+      });
     }
-    totalSeconds += TRANSITION_SECONDS;
+    first = end;
+  }
+  return steps;
+}
+
+/** Rest owed after `step`, given what comes next */
+export function restAfter(
+  exercises: WorkoutExercisePlan[],
+  step: WorkoutStep,
+  next: WorkoutStep | undefined
+): number {
+  if (!next) return 0;
+  const ex = exercises[step.exIdx];
+  if (next.exIdx === step.exIdx) return ex.restPeriodSeconds;
+  if (exercises[next.exIdx].group !== ex.group) return 0;
+  // Alternating: the partner's set is also rest for this muscle, so wait less
+  const { rest_periods_seconds: full, superset_rest_seconds: paired } = strategy.progression;
+  return ex.restPeriodSeconds === full.isolation ? paired.isolation : paired.compound;
+}
+
+function setSeconds(ex: WorkoutExercisePlan, set: WorkoutSetPlan): number {
+  if (ex.isCardio) return (set.prescribedRepsMin ?? 20) * 60;
+  if (ex.isTimed) return set.prescribedRepsMin ?? 60;
+  const reps = set.isAmrap ? 8 : (set.prescribedRepsMax ?? set.prescribedRepsMin ?? 10);
+  return reps * SECONDS_PER_REP * (ex.isUnilateral ? 2 : 1);
+}
+
+function minutesFrom(exercises: WorkoutExercisePlan[], start: number): number {
+  const steps = buildSequence(exercises);
+  let totalSeconds = 0;
+  for (let i = start; i < steps.length; i++) {
+    const { exIdx, setIdx } = steps[i];
+    const ex = exercises[exIdx];
+    totalSeconds += setSeconds(ex, ex.sets[setIdx]) + restAfter(exercises, steps[i], steps[i + 1]);
+    if (setIdx === 0) totalSeconds += TRANSITION_SECONDS;
   }
   return Math.ceil(totalSeconds / 60);
+}
+
+export function estimateWorkoutDuration(exercises: WorkoutExercisePlan[]): number {
+  return minutesFrom(exercises, 0);
 }
 
 export function estimateRemainingTime(
@@ -243,28 +286,10 @@ export function estimateRemainingTime(
   currentExerciseIdx: number,
   currentSetIdx: number
 ): number {
-  let totalSeconds = 0;
-  for (let ei = currentExerciseIdx; ei < exercises.length; ei++) {
-    const ex = exercises[ei];
-    const startSet = ei === currentExerciseIdx ? currentSetIdx : 0;
-    for (let si = startSet; si < ex.sets.length; si++) {
-      const set = ex.sets[si];
-      if (ex.isCardio) {
-        const mins = set.prescribedRepsMin ?? 20;
-        totalSeconds += mins * 60;
-      } else if (ex.isTimed) {
-        totalSeconds += (set.prescribedRepsMin ?? 60);
-      } else {
-        const reps = set.isAmrap ? 8 : (set.prescribedRepsMax ?? set.prescribedRepsMin ?? 10);
-        totalSeconds += reps * SECONDS_PER_REP;
-      }
-      if (si < ex.sets.length - 1) {
-        totalSeconds += ex.restPeriodSeconds;
-      }
-    }
-    if (ei < exercises.length - 1) totalSeconds += TRANSITION_SECONDS;
-  }
-  return Math.ceil(totalSeconds / 60);
+  const start = buildSequence(exercises).findIndex(
+    (s) => s.exIdx === currentExerciseIdx && s.setIdx === currentSetIdx
+  );
+  return minutesFrom(exercises, Math.max(0, start));
 }
 
 export interface ProgressionUpdate {

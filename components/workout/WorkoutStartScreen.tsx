@@ -70,6 +70,12 @@ export function WorkoutStartScreen({
   }
 
   const totalSets = activePlan?.exercises.reduce((n, e) => n + e.sets.length, 0) ?? 0;
+  // A1, A2, B1… — exercises sharing a letter are alternated
+  const groups = [...new Set(activePlan?.exercises.map((e) => e.group) ?? [])];
+  const pairLabels = (activePlan?.exercises ?? []).map((ex, i, all) => {
+    const position = all.slice(0, i + 1).filter((e) => e.group === ex.group).length;
+    return `${String.fromCharCode(65 + groups.indexOf(ex.group))}${position}`;
+  });
   const muscleGroups = [...new Set(activePlan?.exercises.flatMap((e) => e.primaryMuscles) ?? [])];
 
   return (
@@ -168,10 +174,11 @@ export function WorkoutStartScreen({
           </div>
 
           {/* Exercise list */}
+          <p className="text-xs text-zinc-500">Same letter: alternate those exercises set by set.</p>
           <div className="bg-zinc-900 rounded-xl border border-zinc-800 divide-y divide-zinc-800">
             {activePlan.exercises.map((ex, i) => (
               <div key={ex.slug} className="flex items-center gap-3 px-4 py-3">
-                <span className="text-zinc-600 text-sm w-5 text-right shrink-0">{i + 1}</span>
+                <span className="text-zinc-500 text-sm font-mono w-6 text-right shrink-0">{pairLabels[i]}</span>
                 <div className="flex-1 min-w-0">
                   <p className="text-zinc-200 font-medium text-sm truncate">{ex.name}</p>
                   <p className="text-zinc-500 text-xs">

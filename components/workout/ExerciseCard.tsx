@@ -18,7 +18,9 @@ interface ExerciseCardProps {
   restCountdown: number | null;
   onSkipRest: () => void;
   isSaving: boolean;
-  nextExercise?: WorkoutExercisePlan;
+  upNext?: { exercise: WorkoutExercisePlan; setNumber: number; weight: number | null };
+  restSeconds: number;
+  pairedWith: string[];
   previousReps: number | null;
   previousWeight: number | null;
 }
@@ -47,7 +49,9 @@ export function ExerciseCard({
   restCountdown,
   onSkipRest,
   isSaving,
-  nextExercise,
+  upNext,
+  restSeconds,
+  pairedWith,
   previousReps,
   previousWeight,
 }: ExerciseCardProps) {
@@ -98,6 +102,10 @@ export function ExerciseCard({
                 <span className="ml-2 text-sm font-normal text-zinc-500">(each side)</span>
               )}
             </h2>
+
+            {pairedWith.length > 0 && (
+              <p className="mt-1 text-xs text-emerald-400">Alternate with {pairedWith.join(" + ")}</p>
+            )}
 
             <div className="flex flex-wrap gap-1.5 mt-2">
               {exercise.primaryMuscles.map((m) => (
@@ -206,12 +214,12 @@ export function ExerciseCard({
               )}
 
               {/* Rest period hint */}
-              {exercise.restPeriodSeconds > 0 && (
+              {restSeconds > 0 && (
                 <div className="ml-auto text-right">
                   <p className="text-xs text-zinc-500">Rest after set</p>
                   <p className="text-sm text-zinc-400 flex items-center gap-1">
                     <Timer className="w-3.5 h-3.5" />
-                    {exercise.restPeriodSeconds}s
+                    {restSeconds}s
                   </p>
                 </div>
               )}
@@ -251,19 +259,17 @@ export function ExerciseCard({
         </div>
       )}
 
-      {/* Next exercise preview */}
-      {nextExercise && restCountdown === null && (
+      {/* What to set up next — shown during rest too */}
+      {upNext && (
         <div className="bg-zinc-900/50 rounded-xl border border-zinc-800/50 px-4 py-3">
           <p className="text-xs text-zinc-600 uppercase tracking-wider mb-1">Up next</p>
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-zinc-400 font-medium">{nextExercise.name}</p>
+              <p className="text-sm text-zinc-400 font-medium">{upNext.exercise.name}</p>
               <p className="text-xs text-zinc-600 mt-0.5">
-                {nextExercise.sets.length} sets
-                {nextExercise.sets[0]?.prescribedWeightLb
-                  ? ` · ${nextExercise.sets[0].prescribedWeightLb} lb`
-                  : nextExercise.sets[0]?.prescribedBandLb
-                  ? ` · ${nextExercise.sets[0].prescribedBandLb} lb band`
+                Set {upNext.setNumber} of {upNext.exercise.sets.length}
+                {upNext.weight
+                  ? ` · ${upNext.weight} lb${upNext.exercise.sets[0]?.prescribedBandLb ? " band" : ""}`
                   : ""}
               </p>
             </div>

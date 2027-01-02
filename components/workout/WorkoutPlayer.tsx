@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { buildWorkoutPlan } from "@/lib/workout/engine";
-import { estimateRemainingTime } from "@/lib/workout/engine";
+import { buildSequence, estimateRemainingTime, restAfter } from "@/lib/workout/engine";
 import type { WorkoutPlan, WorkoutExercisePlan, WorkoutSetPlan, ProgressionRow } from "@/lib/workout/engine";
 import type { DbWorkoutSession } from "@/services/workout-service";
 import {
@@ -34,14 +34,15 @@ export function WorkoutPlayer({
   const [localPlan, setLocalPlan] = useState<WorkoutPlan>(plan);
   const [travelMode, setTravelMode] = useState(session.travel_mode);
 
-  // Find first incomplete exercise+set
+  // Resume at the first incomplete set, in the order sets are performed
   function findFirstIncomplete(p: WorkoutPlan): { exIdx: number; setIdx: number } {
-    for (let ei = 0; ei < p.exercises.length; ei++) {
-      for (let si = 0; si < p.exercises[ei].sets.length; si++) {
-        if (!p.exercises[ei].sets[si].completed) return { exIdx: ei, setIdx: si };
-      }
-    }
-    return { exIdx: p.exercises.length - 1, setIdx: p.exercises[p.exercises.length - 1].sets.length - 1 };
+    const steps = buildSequence(p.exercises);
+    return steps.find((s) => !p.exercises[s.exIdx].sets[s.setIdx].completed) ?? steps[steps.length - 1];
+  }
+
+  function stepAfter(p: WorkoutPlan, exIdx: number, setIdx: number) {
+    const steps = buildSequence(p.exercises);
+    return steps[steps.findIndex((s) => s.exIdx === exIdx && s.setIdx === setIdx) + 1];
   }
 
   const initial = findFirstIncomplete(plan);
@@ -86,16 +87,11 @@ export function WorkoutPlayer({
   }
 
   function advanceToNext(p: WorkoutPlan, exIdx: number, setIdx: number) {
-    const ex = p.exercises[exIdx];
-    if (setIdx + 1 < ex.sets.length) {
-      // More sets in this exercise
-      setCurrentSetIdx(setIdx + 1);
-    } else if (exIdx + 1 < p.exercises.length) {
-      // Next exercise
-      setCurrentExIdx(exIdx + 1);
-      setCurrentSetIdx(0);
+    const next = stepAfter(p, exIdx, setIdx);
+    if (next) {
+      setCurrentExIdx(next.exIdx);
+      setCurrentSetIdx(next.setIdx);
     } else {
-      // Workout complete
       handleComplete(p);
     }
   }
@@ -135,12 +131,14 @@ export function WorkoutPlayer({
       setSavingSetId(null);
     }
 
-    const ex = localPlan.exercises[currentExIdx];
-    const isLastSetOfExercise = currentSetIdx === ex.sets.length - 1;
-    const hasRestPeriod = ex.restPeriodSeconds > 0 && !isLastSetOfExercise;
+    const rest = restAfter(
+      updatedPlan.exercises,
+      { exIdx: currentExIdx, setIdx: currentSetIdx },
+      stepAfter(updatedPlan, currentExIdx, currentSetIdx)
+    );
 
-    if (hasRestPeriod) {
-      startRestTimer(ex.restPeriodSeconds, () => {
+    if (rest > 0) {
+      startRestTimer(rest, () => {
         advanceToNext(updatedPlan, currentExIdx, currentSetIdx);
       });
     } else {
@@ -203,6 +201,9 @@ export function WorkoutPlayer({
 
   if (!currentEx || !currentSet) return null;
 
+  const next = stepAfter(localPlan, currentExIdx, currentSetIdx);
+  const nextEx = next ? localPlan.exercises[next.exIdx] : undefined;
+
   return (
     <div
       className={
@@ -237,7 +238,22 @@ export function WorkoutPlayer({
           restCountdown={restCountdown}
           onSkipRest={finishRest}
           isSaving={savingSetId !== null}
-          nextExercise={localPlan.exercises[currentExIdx + 1]}
+          upNext={
+            next && nextEx
+              ? {
+                  exercise: nextEx,
+                  setNumber: next.setIdx + 1,
+                  weight:
+                    nextEx.sets[next.setIdx - 1]?.actualWeightLb ??
+                    nextEx.sets[next.setIdx].prescribedWeightLb ??
+                    nextEx.sets[next.setIdx].prescribedBandLb,
+                }
+              : undefined
+          }
+          restSeconds={restAfter(localPlan.exercises, { exIdx: currentExIdx, setIdx: currentSetIdx }, next)}
+          pairedWith={localPlan.exercises
+            .filter((e) => e.group === currentEx.group && e !== currentEx)
+            .map((e) => e.name)}
         />
       </div>
     </div>
